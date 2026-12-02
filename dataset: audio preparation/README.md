@@ -112,13 +112,13 @@ def load_track_features(track_id):
         }
 ```
 
-The extracted features can be loaded directly into the model training pipeline without rerunning Demucs or Librosa.
+The extracted features can be loaded directly into the model training pipeline **without** rerunning Demucs or Librosa.
 
 ## Data Storage
 
 Original MP3 files and separated WAV stems are not included in this repository because they require substantial storage.
 
-The preprocessed `.npz` files are shared through the team's google drive.
+The preprocessed `.npz` files are shared through the team's google drive, which is what will be uploaded into the model for training.
 
 ## Reproducing the Pipeline
 
@@ -130,6 +130,11 @@ To reproduce the preprocessing workflow:
 4. Run the preprocessing notebook.
 
 The Demucs separation stage is computationally expensive. Reuse the provided feature files whenever possible.
+
+
+## Verification and Validation
+
+The cells near the bottom confirm that 1.) every track was processed succesfully and 2.) the feature extracted using Librosa are in proper shape.
 
 ## Notes
 
