@@ -118,9 +118,7 @@ The extracted features can be loaded directly into the model training pipeline w
 
 Original MP3 files and separated WAV stems are not included in this repository because they require substantial storage.
 
-The preprocessed `.npz` files are shared through the team's agreed data storage location.
-
-See the project team's shared data folder for access instructions.
+The preprocessed `.npz` files are shared through the team's google drive.
 
 ## Reproducing the Pipeline
 
