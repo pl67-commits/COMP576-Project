@@ -1,11 +1,8 @@
 import numpy as np
-
-from config import l2_normalize
+from common.config import l2_normalize
 
 
 class BaseRetriever:
-  
-
     def __init__(self, embeddings, track_ids):
         assert len(embeddings) == len(track_ids)
         self.E = l2_normalize(np.asarray(embeddings, dtype=np.float32))

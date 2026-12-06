@@ -4,10 +4,10 @@ import pandas as pd
 from pathlib import Path
 from tqdm import tqdm
 
-from config import FEATURES_DIR, RESULTS_DIR, get_stem_dir
-from features import extract_features, track_beats  # from your notebook
+from common.config import DATA_ROOT, FEATURES_DIR, RESULTS_DIR, get_stem_dir
+from dataset.features import extract_features, track_beats  # from your notebook
 
-AUG_DIR = Path("augmented_stems")
+AUG_DIR = DATA_ROOT / "augmented_stems"
 AUG_DIR.mkdir(exist_ok=True)
 
 
@@ -33,12 +33,10 @@ def make_variants(track_id, seed=42):
     }
     return variants, sr
 
-
 def features_from_arrays(drums, vocals, sr):
     _, beat_times = track_beats(drums, sr)
     drum_sync, vocal_sync = extract_features(drums, vocals, sr, beat_times)
     return drum_sync, vocal_sync
-
 
 def main(embed_fn=None, n_tracks=30, seed=42):
     """embed_fn: (drum_sync, vocal_sync) -> (d,) L2-normalized model embedding.

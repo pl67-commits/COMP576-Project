@@ -1,0 +1,17 @@
+# data / outputs
+results/
+checkpoints/
+*.npz
+*.npy
+*.pt
+*.pth
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# editors
+.idea/
+.vscode/
+.DS_Store

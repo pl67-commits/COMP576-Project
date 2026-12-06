@@ -5,9 +5,9 @@ import torchaudio
 from tqdm import tqdm
 from transformers import AutoModel, Wav2Vec2FeatureExtractor
 
-from config import (RESULTS_DIR, get_audio_path, l2_normalize,
+from common.config import (RESULTS_DIR, get_audio_path, l2_normalize,
                     list_available_track_ids)
-from retrievers import BaseRetriever
+from common.retriever import BaseRetriever
 
 MERT_NAME = "m-a-p/MERT-v1-95M"
 TARGET_SR = 24000
@@ -21,7 +21,6 @@ def load_model(device):
     model = AutoModel.from_pretrained(
         MERT_NAME, trust_remote_code=True).to(device).eval()
     return processor, model
-
 
 @torch.no_grad()
 def extract_mert(audio_path, processor, model, device):
@@ -45,7 +44,6 @@ def extract_mert(audio_path, processor, model, device):
         out = model(**inputs, output_hidden_states=True)
         embs.append(out.hidden_states[-1].mean(dim=1).squeeze(0).cpu().numpy())
     return np.mean(embs, axis=0).astype(np.float32)
-
 
 def main():
     device = "cuda" if torch.cuda.is_available() else (
