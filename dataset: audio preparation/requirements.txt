@@ -1,0 +1,11 @@
+# Audio preprocessing dependencies
+librosa==0.11.0
+numpy==1.26.4
+pandas==2.2.3
+remotezip==0.12.6
+tqdm==4.67.3
+demucs==4.0.1
+
+# Jupyter notebook environment
+jupyter==1.1.1
+ipykernel==7.2.0
