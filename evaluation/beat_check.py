@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from config import FEATURES_DIR, RESULTS_DIR
+from common.config import FEATURES_DIR, RESULTS_DIR
 
 
 def beat_quality(npz_path):
@@ -23,7 +23,6 @@ def beat_quality(npz_path):
         cv=float(intervals.std() / (intervals.mean() + 1e-8)),
         outlier_ratio=float((intervals > 2 * med).mean()),
     )
-
 
 def main():
     rows = [beat_quality(p) for p in tqdm(

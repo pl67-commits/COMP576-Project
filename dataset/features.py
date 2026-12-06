@@ -11,7 +11,6 @@ def track_beats(drums, sr):
         beat_frames, sr=sr, hop_length=hop_length)
     return tempo_bpm, beat_times
 
-
 def extract_features(drums, vocals, sr, beat_times):
     n_fft = 2048
     hop_length = 512

@@ -4,9 +4,9 @@ import pandas as pd
 from sklearn.preprocessing import StandardScaler
 from tqdm import tqdm
 
-from config import (RESULTS_DIR, get_feature_path, l2_normalize,
+from common.config import (RESULTS_DIR, get_feature_path, l2_normalize,
                     list_available_track_ids)
-from retrievers import BaseRetriever
+from common.retriever import BaseRetriever
 
 
 def extract_handcrafted(npz_path):
@@ -35,7 +35,6 @@ def extract_handcrafted(npz_path):
     ], dtype=np.float32)
     return feat
 
-
 def build_handcrafted_corpus(track_ids=None):
     if track_ids is None:
         track_ids = list_available_track_ids()
@@ -57,7 +56,6 @@ def build_handcrafted_corpus(track_ids=None):
     scaler = StandardScaler().fit(X)
     X_norm = l2_normalize(scaler.transform(X).astype(np.float32))
     return X_norm, valid_ids, scaler
-
 
 def main():
     X, ids, scaler = build_handcrafted_corpus()

@@ -1,4 +1,4 @@
-# data and outputs (live outside git)
+# data / outputs
 results/
 checkpoints/
 *.npz
@@ -11,7 +11,7 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# editors / OS
+# editors
 .idea/
 .vscode/
 .DS_Store
