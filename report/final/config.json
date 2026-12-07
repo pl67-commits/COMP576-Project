@@ -1,0 +1,14 @@
+{
+  "epochs": 100,
+  "batch_size": 128,
+  "lr": 0.001,
+  "tau": 0.1,
+  "lam": 0.0,
+  "crop": 64,
+  "crop_gap": 64,
+  "dim": 128,
+  "vocal_threshold": 0.1,
+  "eval_every": 10,
+  "seed": 7,
+  "run_name": "default"
+}
