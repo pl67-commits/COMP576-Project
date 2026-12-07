@@ -1,6 +1,7 @@
 # data / outputs
 results/
 checkpoints/
+features/
 *.npz
 *.npy
 *.pt
@@ -15,3 +16,6 @@ __pycache__/
 .idea/
 .vscode/
 .DS_Store
+
+# general
+temp*
