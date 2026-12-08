@@ -80,4 +80,17 @@ def main(embed_fn=None, n_tracks=30, seed=42):
 
 
 if __name__ == "__main__":
-    main(embed_fn=None)
+    import sys
+    sys.path.append("recommendation") 
+    from recommendation.embed import make_embed_fn
+    
+    checkpoint = "checkpoints/default/best.pt"
+    
+    
+    print("Running Augment Eval for Beat Branch...")
+    beat_fn = make_embed_fn(checkpoint, branch="beat")
+    main(embed_fn=beat_fn, n_tracks=30)
+    
+    print("Running Augment Eval for Flow Branch...")
+    flow_fn = make_embed_fn(checkpoint, branch="flow")
+    main(embed_fn=flow_fn, n_tracks=30)
