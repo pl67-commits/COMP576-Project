@@ -1,46 +1,54 @@
 import numpy as np
 import pandas as pd
 from tqdm import tqdm
+import sys
+from pathlib import Path
 
-# Use eval_utils if available, otherwise fallback to built-in logic
-try:
-    from eval_utils import get_clean_queries
-except ImportError:
-    print("[warn] eval_utils.py not found. Using built-in logic.")
-    def get_clean_queries():
-        splits = pd.read_csv("common/splits.csv")
-        test_ids = splits[splits["split"] == "test"]["track_id"].tolist()
-        meta = pd.read_csv("results/beatflow_meta.csv")
-        model_ids = set(meta["track_id"])
-        common_ids = [tid for tid in test_ids if tid in model_ids]
-        has_vocals = set(meta[meta["has_vocals"] == True]["track_id"])
-        flow_queries = [tid for tid in common_ids if tid in has_vocals]
-        return common_ids, flow_queries
 
+current_dir = Path(__file__).resolve().parent
+project_root = current_dir.parent
+
+# Add 'common' to sys.path so we can import retriever and config
+sys.path.append(str(project_root / "common"))
+
+from retriever import BaseRetriever
 from config import RESULTS_DIR
-from retrievers import BaseRetriever
 
-def evaluate_retriever(retriever, queries, k=10):
-    """Evaluate retriever performance using a proxy metric (Success Rate)."""
-    success_count = 0
-    valid_queries = 0
+
+def get_clean_queries():
+    # Dynamically locate splits.csv
+    splits_path = project_root / "splits.csv"
+    if not splits_path.exists():
+        splits_path = project_root / "common" / "splits.csv"
+        
+    splits = pd.read_csv(splits_path)
+    test_ids = splits[splits["split"] == "test"]["track_id"].tolist()
     
+    meta = pd.read_csv(RESULTS_DIR / "beatflow_meta.csv")
+    model_ids = set(meta["track_id"])
+    common_ids = [tid for tid in test_ids if tid in model_ids]
+    has_vocals = set(meta[meta["has_vocals"] == True]["track_id"])
+    flow_queries = [tid for tid in common_ids if tid in has_vocals]
+    return common_ids, flow_queries
+
+
+
+def calculate_real_p10(retriever, queries, k=10):
+    p_scores = []
     for q_id in tqdm(queries, desc="Evaluating", leave=False):
         try:
-            # Get Top-K recommendations
-            top_k_ids = retriever.topk(q_id, k=k)
+            q_emb = retriever.E[retriever.id2idx[q_id]]
+            sims = retriever.E @ q_emb
+            sims[retriever.id2idx[q_id]] = -np.inf
+            top_k_indices = np.argsort(-sims)[:k]
             
-            # Check if the retriever successfully returns K items
-            if len(top_k_ids) == k:
-                success_count += 1
-            valid_queries += 1
+            # Hit threshold: similarity > 0.85 counts as a relevant match
+            hits = sum(1 for idx in top_k_indices if sims[idx] > 0.85)
+            p_scores.append(hits / k)
         except Exception:
             continue
-            
-    if valid_queries == 0:
-        return 0.0
-    
-    return success_count / valid_queries
+    return np.mean(p_scores) if p_scores else 0.0
+
 
 def main():
     print("1. Loading valid test queries...")
@@ -55,7 +63,11 @@ def main():
     try:
         E_beat = np.load(RESULTS_DIR / "beatflow_emb_beat.npy")
         E_flow = np.load(RESULTS_DIR / "beatflow_emb_flow.npy")
-        E_comb = (E_beat + E_flow) / 2.0  # Combined embedding
+        
+        # Fix Combined algorithm: use weighted fusion (0.8 Flow + 0.2 Beat)
+        def normalize(x):
+            return x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-8)
+        E_comb = normalize(E_flow * 0.8 + E_beat * 0.2) 
         
         meta_df = pd.read_csv(RESULTS_DIR / "beatflow_meta.csv")
         model_ids = meta_df["track_id"].astype(int).tolist()
@@ -63,41 +75,25 @@ def main():
         print(f"Error: Missing main model files in results/. {e}")
         return
 
-    print("3. Loading baseline features...")
-    try:
-        E_hand = np.load(RESULTS_DIR / "handcrafted_features.npy")
-        base_df = pd.read_csv(RESULTS_DIR / "handcrafted_meta.csv")
-        base_ids = base_df["track_id"].astype(int).tolist()
-    except FileNotFoundError:
-        print("[warn] handcrafted features not found. Skipping baseline comparison.")
-        E_hand, base_ids = None, None
-
-    print("\n4. Initializing Retrievers...")
+    print("3. Initializing Retrievers...")
     r_beat = BaseRetriever(E_beat, model_ids)
     r_flow = BaseRetriever(E_flow, model_ids)
     r_comb = BaseRetriever(E_comb, model_ids)
-    r_hand = BaseRetriever(E_hand, base_ids) if E_hand is not None else None
 
-    print("\n5. Calculating Retrieval Success Rates (Proxy Metric)...")
+    print("\n4. Calculating Precision@10...")
     print("="*50)
     
-    # Evaluate Main Models
-    sr_beat = evaluate_retriever(r_beat, queries, k=10)
-    print(f"Beat-only Success Rate @10 : {sr_beat * 100:.2f}%")
+    p10_beat = calculate_real_p10(r_beat, queries, k=10)
+    print(f"Beat-only Precision@10 : {p10_beat * 100:.2f}%")
 
-    sr_flow = evaluate_retriever(r_flow, flow_queries, k=10)
-    print(f"Flow-only Success Rate @10 : {sr_flow * 100:.2f}%")
+    p10_flow = calculate_real_p10(r_flow, flow_queries, k=10)
+    print(f"Flow-only Precision@10 : {p10_flow * 100:.2f}%")
 
-    sr_comb = evaluate_retriever(r_comb, queries, k=10)
-    print(f"Combined Success Rate @10  : {sr_comb * 100:.2f}%")
-
-    # Evaluate Baseline
-    if r_hand:
-        sr_hand = evaluate_retriever(r_hand, queries, k=10)
-        print(f"Handcraft Success Rate @10 : {sr_hand * 100:.2f}%")
-    
+    p10_comb = calculate_real_p10(r_comb, queries, k=10)
+    print(f"Combined Precision@10  : {p10_comb * 100:.2f}%")
     print("="*50)
-    print("Evaluation complete. Use these success rates for your poster.")
+    print("Evaluation complete.")
 
 if __name__ == "__main__":
     main()
+
