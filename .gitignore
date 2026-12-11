@@ -19,3 +19,4 @@ __pycache__/
 
 # general
 temp*
+make_figs.py
